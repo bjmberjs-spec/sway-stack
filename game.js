@@ -224,7 +224,7 @@
     const k = Math.min(1, h / 60);               // 0 day -> 1 space
     const lerp = (a, b, k) => a + (b - a) * k;
     const top = `hsl(${lerp(205, 250, k)},${lerp(70, 60, k)}%,${lerp(55, 6, k)}%)`;
-    const bot = `hsl(${lerp(25, 260, k)},${lerp(85, 50, k)}%,${lerp(70, 14, k)}%)`;
+    const bot = `hsl(${lerp(25, -100, k)},${lerp(85, 50, k)}%,${lerp(70, 14, k)}%)`;
     const gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, top); gr.addColorStop(1, bot);
     g.fillStyle = gr; g.fillRect(-offX, 0, W + offX * 2, H);
@@ -329,6 +329,7 @@
   }
 
   function hud() {
+    if (window.__cover) { text('SWAY STACK', W / 2, H * 0.14, 58, '#ffe27a'); return; }
     // mute button
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.arc(muteBtn.x, muteBtn.y + muteBtn.r, muteBtn.r, 0, Math.PI * 2); g.fill();
@@ -341,6 +342,8 @@
       text(String(score), W / 2, 86, 64);
       if (combo >= 2) text('combo ' + combo, W / 2, 118, 18, '#ffe27a');
       if (score === 0 && !current.falling) text('TAP TO DROP', W / 2, H * 0.62, 24, 'rgba(255,255,255,0.9)');
+    } else if (state === 'title' && window.__cover) {
+      text('SWAY STACK', W / 2, H * 0.16, 58, '#ffe27a');
     } else if (state === 'title') {
       text('SWAY', W / 2, H * 0.24, 72, '#ffe27a');
       text('STACK', W / 2, H * 0.24 + 66, 72, '#fff');
@@ -360,11 +363,16 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!paused && !Platform.adPlaying) update(dt);
+    if (!paused && !Platform.adPlaying && !window.__cover) update(dt);
     render();
     requestAnimationFrame(frame);
   }
   reset(); state = 'title';
+  if (/[?&]cover/.test(location.search)) {           // static scene for store artwork only
+    for (let i = 1; i <= 16; i++) { const top = blocks[blocks.length - 1]; const w = Math.max(120, top.w - (i % 4 === 0 ? 8 : 0)); blocks.push({ x: W / 2 - w / 2 + Math.sin(i) * 6, w, y: blocks.length * BLOCK_H, hue: hueFor(i) }); }
+    camTarget = camY = Math.max(0, topY() - H * 0.45); spawn(); t = 0.35; swayT = 2; current.x = W / 2 - current.w / 2 + 45; current.y = topY() + H * 0.12;
+    window.__cover = true;
+  }
   Platform.loadingStop();
   requestAnimationFrame(frame);
 
