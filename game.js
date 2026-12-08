@@ -4,28 +4,35 @@
 
   // ---------- Platform adapter (CrazyGames SDK v3 when hosted there; no-op elsewhere) ----------
   const Platform = {
-    sdk: null, ready: false, adPlaying: false,
+    sdk: null, ready: false, adPlaying: false, loaded: false, sdkMute: false,
     init() {
-      const host = location.hostname;
-      if (!/crazygames/.test(host)) return;
+      if (!/crazygames/.test(location.hostname)) return;
       const s = document.createElement('script');
       s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
       s.onload = async () => {
-        try { await window.CrazyGames.SDK.init(); this.sdk = window.CrazyGames.SDK; this.ready = true; } catch (e) { /* stay offline */ }
+        try {
+          await window.CrazyGames.SDK.init(); this.sdk = window.CrazyGames.SDK; this.ready = true;
+          if (this.loaded) { try { this.sdk.game.loadingStop(); } catch (e) {} }
+          try {
+            const st = this.sdk.game.settings; this.sdkMute = !!(st && st.muteAudio); Sound.apply();
+            this.sdk.game.addSettingsChangeListener((ns) => { this.sdkMute = !!(ns && ns.muteAudio); Sound.apply(); });
+          } catch (e) {}
+        } catch (e) { /* stay offline */ }
       };
       document.head.appendChild(s);
     },
-    loadingStop() { try { this.ready && this.sdk.game.loadingStop(); } catch (e) {} },
+    loadingStop() { this.loaded = true; try { this.ready && this.sdk.game.loadingStop(); } catch (e) {} },
     gameplayStart() { try { this.ready && this.sdk.game.gameplayStart(); } catch (e) {} },
     gameplayStop() { try { this.ready && this.sdk.game.gameplayStop(); } catch (e) {} },
     happytime() { try { this.ready && this.sdk.game.happytime(); } catch (e) {} },
     midgameAd(done) {
       if (!this.ready) return done();
-      let finished = false;
-      const end = () => { if (finished) return; finished = true; this.adPlaying = false; Sound.setAdMute(false); done(); };
+      let fin = false, started = false;
+      const end = () => { if (fin) return; fin = true; this.adPlaying = false; Sound.setAdMute(false); done(); };
+      setTimeout(() => { if (!started) end(); }, 4000);   // never block the restart if no ad comes
       try {
         this.sdk.ad.requestAd('midgame', {
-          adStarted: () => { this.adPlaying = true; Sound.setAdMute(true); },
+          adStarted: () => { started = true; this.adPlaying = true; Sound.setAdMute(true); },
           adFinished: end, adError: end
         });
       } catch (e) { end(); }
@@ -47,7 +54,7 @@
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination); this.apply();
     },
-    apply() { if (this.master) this.master.gain.value = (this.muted || this.adMuted) ? 0 : 0.5; },
+    apply() { if (this.master) this.master.gain.value = (this.muted || this.adMuted || Platform.sdkMute) ? 0 : 0.5; },
     setAdMute(m) { this.adMuted = m; this.apply(); },
     toggle() { this.muted = !this.muted; store.set('muted', this.muted); this.apply(); },
     tone(freq, dur, type = 'sine', vol = 0.3, slide = 0) {
