@@ -1,4 +1,4 @@
-/* Sway Stack — original game, all code/art/sound generated procedurally. */
+/* Swaylo — original game, all code/art/sound generated procedurally. */
 (() => {
   'use strict';
 
@@ -336,7 +336,7 @@
   }
 
   function hud() {
-    if (window.__cover) { text('SWAY STACK', W / 2, H * 0.14, 58, '#ffe27a'); return; }
+    if (window.__cover) { text('SWAYLO', W / 2, H * 0.14, 64, '#ffe27a'); return; }
     // mute button
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.arc(muteBtn.x, muteBtn.y + muteBtn.r, muteBtn.r, 0, Math.PI * 2); g.fill();
@@ -350,10 +350,9 @@
       if (combo >= 2) text('combo ' + combo, W / 2, 118, 18, '#ffe27a');
       if (score === 0 && !current.falling) text('TAP TO DROP', W / 2, H * 0.62, 24, 'rgba(255,255,255,0.9)');
     } else if (state === 'title' && window.__cover) {
-      text('SWAY STACK', W / 2, H * 0.16, 58, '#ffe27a');
+      text('SWAYLO', W / 2, H * 0.16, 64, '#ffe27a');
     } else if (state === 'title') {
-      text('SWAY', W / 2, H * 0.24, 72, '#ffe27a');
-      text('STACK', W / 2, H * 0.24 + 66, 72, '#fff');
+      text('SWAYLO', W / 2, H * 0.24 + 33, 72, '#ffe27a');
       const pulse = 0.6 + 0.4 * Math.sin(t * 4);
       g.globalAlpha = pulse; text('TAP TO START', W / 2, H * 0.62, 28); g.globalAlpha = 1;
       text('Drop the swinging block. Line it up!', W / 2, H * 0.62 + 40, 16, 'rgba(255,255,255,0.85)');
